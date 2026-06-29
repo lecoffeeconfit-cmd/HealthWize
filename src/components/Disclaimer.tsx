@@ -6,9 +6,9 @@ export function Disclaimer() {
   return (
     <View style={styles.disclaimer}>
       <Text style={styles.disclaimerText}>
-        Prototype disclaimer: percentages are simplified evidence-strength signals from mocked research summaries, not
-        guaranteed personal risk reduction or treatment advice. Real medical claims require clinician review, live
-        literature retrieval, source citations, and safety screening.
+        HealthWize is wellness education, not diagnosis, treatment, or emergency guidance. Evidence percentages are
+        simplified strength signals from preview summaries and are not guaranteed personal risk reduction. Review
+        medical decisions, supplements, medication interactions, and symptoms with a qualified clinician.
       </Text>
     </View>
   );

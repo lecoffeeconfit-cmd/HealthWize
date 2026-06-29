@@ -13,7 +13,7 @@ export function AppHeader({ user, onOpenAccount }: AppHeaderProps) {
     <View style={styles.header}>
       <View style={styles.headerCopy}>
         <Text style={styles.kicker}>HealthWize AI</Text>
-        <Text style={styles.title}>Preventive Longevity Coach</Text>
+        <Text style={styles.title}>Wellness Longevity Coach</Text>
         <Text style={styles.headerSubtitle}>Small daily choices, organized into one cheerful plan.</Text>
       </View>
       <View style={styles.headerActions}>

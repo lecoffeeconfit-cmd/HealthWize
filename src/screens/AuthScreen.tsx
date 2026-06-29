@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { OnboardingStep } from '../components/OnboardingStep';
+import { defaultFocusKeys, focusOptions } from '../data/healthData';
 import { styles } from '../styles';
-import type { AuthProvider, AuthUser } from '../types/health';
+import type { AuthProvider, AuthUser, HealthGoalKey } from '../types/health';
 
 type AuthScreenProps = {
   onAuthenticate: (user: AuthUser) => void;
@@ -12,24 +13,44 @@ type AuthScreenProps = {
 
 export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'create'>('create');
-  const [name, setName] = useState('Howie');
-  const [email, setEmail] = useState('howie@example.com');
-  const [password, setPassword] = useState('longevity123');
-  const [selectedGoal, setSelectedGoal] = useState('Prevent colon cancer');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [selectedGoals, setSelectedGoals] = useState<HealthGoalKey[]>(defaultFocusKeys);
+  const [authMessage, setAuthMessage] = useState('');
+
+  const toggleGoal = (key: HealthGoalKey) => {
+    setSelectedGoals((current) => {
+      if (current.includes(key)) {
+        return current.length === 1 ? current : current.filter((item) => item !== key);
+      }
+
+      return [...current, key];
+    });
+  };
 
   const submitEmail = () => {
+    if (!email.trim() || !password.trim() || (mode === 'create' && !name.trim())) {
+      setAuthMessage('Add the required account details to continue.');
+      return;
+    }
+
+    setAuthMessage('');
     onAuthenticate({
       name: mode === 'create' ? name.trim() || 'HealthWize Member' : email.split('@')[0] || 'HealthWize Member',
       email: email.trim() || 'member@example.com',
       provider: 'Email',
+      focusKeys: selectedGoals,
     });
   };
 
   const submitSocial = (provider: Exclude<AuthProvider, 'Email'>) => {
+    setAuthMessage(`${provider} sign-in is a release integration point. Continuing with a local preview profile.`);
     onAuthenticate({
       name: provider === 'Apple' ? 'Apple User' : 'Google User',
       email: provider === 'Apple' ? 'apple.user@icloud.com' : 'google.user@gmail.com',
       provider,
+      focusKeys: selectedGoals,
     });
   };
 
@@ -45,7 +66,7 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
           <View>
             <Text style={styles.authTitle}>Build a prevention plan around your real health profile.</Text>
             <Text style={styles.authSubtitle}>
-              Save goals, compare evidence signals, and keep a personal food-first longevity plan in one place.
+              Save goals, compare wellness signals, and keep a personal food-first plan in one place.
             </Text>
           </View>
           <View style={styles.authHeroStats}>
@@ -111,24 +132,31 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
           />
 
           {mode === 'create' && (
-            <View style={styles.goalPicker}>
-              {['Prevent colon cancer', 'Heart health', 'Mental health'].map((goal) => (
-                <Pressable
-                  key={goal}
-                  onPress={() => setSelectedGoal(goal)}
-                  style={[styles.goalChip, selectedGoal === goal && styles.goalChipActive]}
-                >
-                  <Text style={[styles.goalChipText, selectedGoal === goal && styles.goalChipTextActive]}>
-                    {goal}
-                  </Text>
-                </Pressable>
-              ))}
+            <View style={styles.focusPickerPanel}>
+              <Text style={styles.focusPickerTitle}>Choose your focus tabs</Text>
+              <Text style={styles.focusPickerText}>Pick the health areas you want HealthWize to organize first.</Text>
+              <View style={styles.goalPicker}>
+                {focusOptions.map((goal) => {
+                  const isSelected = selectedGoals.includes(goal.key);
+
+                  return (
+                    <Pressable
+                      key={goal.key}
+                      onPress={() => toggleGoal(goal.key)}
+                      style={[styles.goalChip, isSelected && styles.goalChipActive]}
+                    >
+                      <Text style={[styles.goalChipText, isSelected && styles.goalChipTextActive]}>{goal.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           )}
 
           <Pressable onPress={submitEmail} style={styles.primaryAuthButton}>
             <Text style={styles.primaryAuthText}>{mode === 'create' ? 'Create account' : 'Login with email'}</Text>
           </Pressable>
+          {authMessage ? <Text style={styles.authInlineMessage}>{authMessage}</Text> : null}
 
           <View style={styles.authDivider}>
             <View style={styles.dividerLine} />
@@ -148,13 +176,14 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
           </View>
 
           <Text style={styles.authNote}>
-            Prototype auth only. Real Apple, Google, and secure email login need a backend auth provider before launch.
+            Release note: this preview stores only local session state. Connect production auth, account deletion, and
+            privacy-policy links before submitting to the App Store.
           </Text>
         </View>
 
         <View style={styles.onboardingGrid}>
-          <OnboardingStep number="1" title="Create bio" body="Add diagnoses, allergies, medications, labs, and goals." />
-          <OnboardingStep number="2" title="Pick targets" body="Open prevention tabs for cancer, heart, mood, and more." />
+          <OnboardingStep number="1" title="Create bio" body="Add health details, allergies, medications, labs, and goals." />
+          <OnboardingStep number="2" title="Pick targets" body="Open wellness tabs for colon, heart, mood, and more." />
           <OnboardingStep number="3" title="Save plan" body="Add foods and vitamins into one personal diet stack." />
         </View>
       </ScrollView>

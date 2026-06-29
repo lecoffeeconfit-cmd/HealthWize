@@ -22,16 +22,18 @@ export function GoalTab({ goal, bio, selectedIds, toggleFood }: GoalTabProps) {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.searchPanel}>
-        <Text style={styles.searchLabel}>Research request</Text>
+        <Text style={styles.searchLabel}>{goal.isCustom ? 'Custom health tab' : 'Research request'}</Text>
         <Text style={styles.searchText}>{goal.query}</Text>
         <Text style={styles.sourceText}>{goal.searched}</Text>
       </View>
 
       <View style={styles.issueHeader}>
         <View>
-          <Text style={styles.sectionTitle}>Top options</Text>
+          <Text style={styles.sectionTitle}>{goal.isCustom ? 'Starter plan' : 'Top options'}</Text>
           <Text style={styles.muted}>
-            Cross-referenced with bio: {bio.includes('reflux') ? 'reflux flagged' : 'no major conflict flagged'}
+            {goal.isCustom
+              ? `Built from your issue: ${goal.issue}. Use this as an education map, not a diagnosis or treatment plan.`
+              : `Cross-referenced with bio: ${bio.includes('reflux') ? 'reflux flagged' : 'no major conflict flagged'}`}
           </Text>
         </View>
       </View>

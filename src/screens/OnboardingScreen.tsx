@@ -11,8 +11,8 @@ type OnboardingScreenProps = {
 const slides = [
   {
     eyebrow: 'HealthWize OS',
-    title: 'A cleaner command center for prevention.',
-    body: 'Turn goals, health context, and evidence-backed nutrition ideas into one easy daily stack.',
+    title: 'A cleaner command center for wellness.',
+    body: 'Turn goals, health context, and evidence-informed nutrition ideas into one easy daily stack.',
     signal: 'Profile synced',
     metric: '3',
     metricLabel: 'focus lanes',

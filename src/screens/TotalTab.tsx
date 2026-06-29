@@ -1,17 +1,17 @@
 import { ScrollView, Text, View } from 'react-native';
 
 import { RecommendationCard } from '../components/RecommendationCard';
-import { goals } from '../data/healthData';
 import { styles } from '../styles';
-import type { Recommendation } from '../types/health';
+import type { Goal, Recommendation } from '../types/health';
 
 type TotalTabProps = {
+  goals: Goal[];
   selectedItems: Recommendation[];
   selectedIds: string[];
   toggleFood: (id: string) => void;
 };
 
-export function TotalTab({ selectedItems, selectedIds, toggleFood }: TotalTabProps) {
+export function TotalTab({ goals, selectedItems, selectedIds, toggleFood }: TotalTabProps) {
   const topByGoal = goals.flatMap((goal) =>
     goal.recommendations.slice(0, 3).map((item) => ({ ...item, goal: goal.label })),
   );
@@ -23,10 +23,16 @@ export function TotalTab({ selectedItems, selectedIds, toggleFood }: TotalTabPro
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.panel}>
-        <Text style={styles.sectionTitle}>Combined prevention plan</Text>
-        <Text style={styles.sectionIntro}>Your strongest overlapping ideas, grouped into a daily stack.</Text>
+        <Text style={styles.sectionTitle}>Combined wellness plan</Text>
+        <Text style={styles.sectionIntro}>
+          {goals.length === 0
+            ? 'Choose or create health tabs from Bio to start building a plan.'
+            : 'Your strongest overlapping ideas, grouped into a daily stack.'}
+        </Text>
         <Text style={styles.muted}>
-          The app compiles the strongest overlapping foods, vitamins, amino acids, and habits across every active tab.
+          {goals.length === 0
+            ? 'The workspace starts blank so you decide what health issues to work on first.'
+            : 'The app compiles the strongest overlapping foods, vitamins, amino acids, and habits across your selected tabs.'}
         </Text>
       </View>
 
