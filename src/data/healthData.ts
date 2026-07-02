@@ -1,11 +1,13 @@
 import type {
   BioProfile,
   Goal,
+  EvidenceFilterKey,
   GoalIntent,
   GoalKey,
   GoalIntensity,
   HealthGoalKey,
   PresetGoalKey,
+  ResearchSourceKey,
 } from '../types/health';
 
 export const goals: Goal[] = [
@@ -548,6 +550,99 @@ const intensityCopy: Record<GoalIntensity, { label: string; cadence: string; con
   deep: { label: 'deep', cadence: 'daily tracking plus clinician-reviewed next steps', confidence: 66 },
 };
 
+export const researchSourceOptions: {
+  key: ResearchSourceKey;
+  label: string;
+  description: string;
+  group: 'Scholarly' | 'Trusted web';
+}[] = [
+  {
+    key: 'pubmed',
+    label: 'PubMed',
+    description: 'Biomedical studies, clinical reviews, and NIH-indexed literature',
+    group: 'Scholarly',
+  },
+  {
+    key: 'openalex',
+    label: 'OpenAlex',
+    description: 'Broad scholarly coverage across medicine, science, and public health',
+    group: 'Scholarly',
+  },
+  {
+    key: 'semantic-scholar',
+    label: 'Semantic Scholar',
+    description: 'Citation graph, influential papers, abstracts, and related studies',
+    group: 'Scholarly',
+  },
+  {
+    key: 'europe-pmc',
+    label: 'Europe PMC',
+    description: 'Biomedical and life-science papers, including open-access full text',
+    group: 'Scholarly',
+  },
+  {
+    key: 'medlineplus',
+    label: 'MedlinePlus',
+    description: 'Patient-friendly NIH/NLM health education pages',
+    group: 'Trusted web',
+  },
+  {
+    key: 'cdc',
+    label: 'CDC',
+    description: 'Public-health guidance, prevention, outbreaks, and conditions',
+    group: 'Trusted web',
+  },
+  {
+    key: 'nih',
+    label: 'NIH institutes',
+    description: 'Condition pages and research updates from NIH institutes',
+    group: 'Trusted web',
+  },
+  {
+    key: 'who-nhs',
+    label: 'WHO / NHS',
+    description: 'Global and health-system guidance for conditions and symptoms',
+    group: 'Trusted web',
+  },
+  {
+    key: 'academic-medical-centers',
+    label: 'Academic medical centers',
+    description: 'Mayo, Cleveland Clinic, major hospitals, and university health systems',
+    group: 'Trusted web',
+  },
+  {
+    key: 'specialty-societies',
+    label: 'Specialty societies',
+    description: 'Guidelines and education from professional medical organizations',
+    group: 'Trusted web',
+  },
+];
+
+export const defaultResearchSources: ResearchSourceKey[] = [
+  'pubmed',
+  'openalex',
+  'semantic-scholar',
+  'europe-pmc',
+  'medlineplus',
+  'cdc',
+  'nih',
+  'academic-medical-centers',
+];
+
+export const evidenceFilterOptions: {
+  key: EvidenceFilterKey;
+  label: string;
+  description: string;
+}[] = [
+  { key: 'guidelines', label: 'Guidelines', description: 'Prioritize clinical and specialty-society guidance' },
+  { key: 'meta-analyses', label: 'Meta-analyses', description: 'Prefer systematic reviews and pooled evidence' },
+  { key: 'clinical-trials', label: 'Clinical trials', description: 'Highlight randomized and interventional studies' },
+  { key: 'reviews', label: 'Reviews', description: 'Include high-quality narrative and clinical reviews' },
+  { key: 'recent', label: 'Recent papers', description: 'Surface newer research when it passes quality checks' },
+];
+
+export const defaultEvidenceFilters: EvidenceFilterKey[] = ['guidelines', 'meta-analyses', 'clinical-trials', 'reviews'];
+
 const makeCustomKey = (issue: string): HealthGoalKey => {
   const slug = issue
     .trim()
@@ -567,7 +662,13 @@ const makeLabel = (issue: string) =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
     .join(' ');
 
-export const createCustomGoal = (issue: string, intent: GoalIntent, intensity: GoalIntensity): Goal => {
+export const createCustomGoal = (
+  issue: string,
+  intent: GoalIntent,
+  intensity: GoalIntensity,
+  researchSources: ResearchSourceKey[] = defaultResearchSources,
+  evidenceFilters: EvidenceFilterKey[] = defaultEvidenceFilters,
+): Goal => {
   const cleanIssue = issue.trim();
   const intentInfo = intentCopy[intent];
   const intensityInfo = intensityCopy[intensity];
@@ -580,9 +681,11 @@ export const createCustomGoal = (issue: string, intent: GoalIntent, intensity: G
     issue: cleanIssue,
     intent,
     intensity,
+    researchSources,
+    evidenceFilters,
     isCustom: true,
     query: `${intentInfo.query} for ${cleanIssue}`,
-    searched: 'Custom preview tab. Connect live clinical sources before using for medical decisions.',
+    searched: `Research preview: ${researchSources.length} source indexes selected, 0 live sources retrieved in this local build. Connect live APIs before using for medical decisions.`,
     recommendations: [
       {
         id: `${key}-clinician-map`,
@@ -590,10 +693,10 @@ export const createCustomGoal = (issue: string, intent: GoalIntent, intensity: G
         category: 'Habit',
         protection: 12,
         confidence: intensityInfo.confidence,
-        sourceCount: 0,
+        sourceCount: researchSources.length,
         amount: intensityInfo.cadence,
         bestForm: 'Write symptoms, timing, medications, allergies, family history, and questions before appointments',
-        explanation: `For ${cleanIssue}, HealthWize can organize education around ${intentInfo.frame}. A production version should retrieve current clinical guidance and cite sources before ranking recommendations.`,
+        explanation: `For ${cleanIssue}, HealthWize can organize education around ${intentInfo.frame}. A production version should query ${researchSources.join(', ')}, apply quality filters, retrieve dates and citations, then rank recommendations.`,
         risks: ['Self-diagnosis can miss urgent signs', 'Online summaries may be outdated', 'Symptoms can need in-person care'],
         benefits: ['Makes appointments more useful', 'Improves symptom context', 'Keeps questions organized'],
         avoidIf: ['Emergency symptoms, severe pain, trouble breathing, chest pain, stroke signs, or suicidal thoughts'],
@@ -604,7 +707,7 @@ export const createCustomGoal = (issue: string, intent: GoalIntent, intensity: G
         category: 'Habit',
         protection: 10,
         confidence: Math.max(44, intensityInfo.confidence - 6),
-        sourceCount: 0,
+        sourceCount: researchSources.length,
         amount: intensityInfo.cadence,
         bestForm: 'Sleep, hydration, movement, nutrition, stress load, and symptom tracking matched to tolerance',
         explanation: `A baseline routine can support general resilience while you investigate ${cleanIssue}. It should not replace diagnosis, medication, procedures, or clinician-directed treatment.`,
@@ -618,10 +721,10 @@ export const createCustomGoal = (issue: string, intent: GoalIntent, intensity: G
         category: 'Habit',
         protection: 8,
         confidence: Math.max(40, intensityInfo.confidence - 12),
-        sourceCount: 0,
+        sourceCount: researchSources.length,
         amount: 'Use current sources before making health decisions',
         bestForm: 'Clinician guidance, CDC/NIH/NHS/Mayo/Cleveland Clinic, specialty society guidelines, and recent reviews',
-        explanation: `This custom tab is intentionally a preview. To cover any disease or sickness safely, the app needs live retrieval, dates, citations, contraindication checks, and clinician review.`,
+        explanation: `This custom tab is intentionally a preview. To cover any disease or sickness safely, the app needs live PubMed, OpenAlex, Semantic Scholar, and Europe PMC retrieval, dates, citations, contraindication checks, and clinician review.`,
         risks: ['Search results can be low quality', 'Guidelines change', 'Advice may differ by age, pregnancy, medicines, and comorbidities'],
         benefits: ['Improves trust', 'Adds source transparency', 'Helps prepare clinician questions'],
         avoidIf: ['Urgent or worsening symptoms that need immediate care'],

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Disclaimer } from '../components/Disclaimer';
 import { Metric } from '../components/Metric';
 import { styles } from '../styles';
-import type { AuthUser, BioProfile, HealthGoalKey, Recommendation } from '../types/health';
+import type { AuthUser, BioProfile, Goal, HealthGoalKey, Recommendation } from '../types/health';
 
 type BioTabProps = {
   bio: string;
@@ -12,9 +12,12 @@ type BioTabProps = {
   profile: BioProfile;
   setProfile: (profile: BioProfile) => void;
   selectedItems: Recommendation[];
+  activeGoals: Goal[];
+  selectedIds: string[];
   user: AuthUser;
   selectedGoalKeys: HealthGoalKey[];
   customGoalCount: number;
+  onSaveProfile: () => Promise<void>;
   onLogout: () => void;
   onDeleteUser: () => void;
 };
@@ -25,15 +28,49 @@ export function BioTab({
   profile,
   setProfile,
   selectedItems,
+  activeGoals,
+  selectedIds,
   user,
   selectedGoalKeys,
   customGoalCount,
+  onSaveProfile,
   onLogout,
   onDeleteUser,
 }: BioTabProps) {
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [showAdvancedAccount, setShowAdvancedAccount] = useState(false);
   const [legalPanel, setLegalPanel] = useState<'privacy' | 'terms' | null>(null);
+  const [saveMessage, setSaveMessage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const issueTargetCount = 3;
+  const totalIssueTarget = Math.max(activeGoals.length * issueTargetCount, issueTargetCount);
+  const selectedActiveItems = activeGoals.flatMap((goal) =>
+    goal.recommendations.filter((item) => selectedIds.includes(item.id)),
+  );
+  const overallPlanPercent = Math.min(100, Math.round((selectedActiveItems.length / totalIssueTarget) * 100));
+  const profileFields = [
+    profile.age,
+    profile.sex,
+    profile.height,
+    profile.weight,
+    profile.bloodType,
+    profile.allergies,
+    profile.medications,
+    profile.familyHistory,
+    profile.otherConditions,
+    profile.lifestyleNotes,
+    bio,
+    profile.diabetes,
+    profile.highBloodPressure,
+    profile.highCholesterol,
+    profile.asthma,
+    profile.kidneyDisease,
+    profile.heartDisease,
+  ];
+  const completedProfileFields = profileFields.filter((value) =>
+    typeof value === 'boolean' ? value : Boolean(value.trim()),
+  ).length;
+  const bioPercent = Math.round((completedProfileFields / profileFields.length) * 100);
 
   const confirmDelete = () => {
     setDeleteArmed(false);
@@ -42,6 +79,19 @@ export function BioTab({
 
   const updateProfile = (key: keyof BioProfile, value: string | boolean) => {
     setProfile({ ...profile, [key]: value });
+  };
+
+  const saveProfile = async () => {
+    setIsSaving(true);
+    setSaveMessage('');
+    try {
+      await onSaveProfile();
+      setSaveMessage('Profile saved to the backend.');
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : 'Profile could not be saved.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const renderField = (key: keyof BioProfile, label: string, placeholder: string, multiline = false) => (
@@ -83,6 +133,62 @@ export function BioTab({
           <Text style={styles.accountEmail}>
             {user.email} via {user.provider}
           </Text>
+        </View>
+      </View>
+
+      <View style={styles.panel}>
+        <View style={styles.progressHeaderRow}>
+          <View style={styles.progressHeaderCopy}>
+            <Text style={styles.sectionTitle}>Health progress</Text>
+            <Text style={styles.sectionIntro}>
+              Based on your active health issues, bio detail, and the items added to your overall plan.
+            </Text>
+          </View>
+          <View style={styles.progressScoreBadge}>
+            <Text style={styles.progressScoreValue}>{overallPlanPercent}%</Text>
+            <Text style={styles.progressScoreLabel}>plan built</Text>
+          </View>
+        </View>
+
+        <View style={styles.progressSummaryGrid}>
+          <View style={styles.progressSummaryCard}>
+            <Text style={styles.progressSummaryValue}>{selectedActiveItems.length}</Text>
+            <Text style={styles.progressSummaryLabel}>additions selected</Text>
+          </View>
+          <View style={styles.progressSummaryCard}>
+            <Text style={styles.progressSummaryValue}>{activeGoals.length}</Text>
+            <Text style={styles.progressSummaryLabel}>health issues active</Text>
+          </View>
+          <View style={styles.progressSummaryCard}>
+            <Text style={styles.progressSummaryValue}>{bioPercent}%</Text>
+            <Text style={styles.progressSummaryLabel}>bio complete</Text>
+          </View>
+        </View>
+
+        <View style={styles.overallProgressTrack}>
+          <View style={[styles.overallProgressFill, { width: `${overallPlanPercent}%` }]} />
+        </View>
+
+        <View style={styles.issueProgressList}>
+          {activeGoals.map((goal) => {
+            const selectedForGoal = goal.recommendations.filter((item) => selectedIds.includes(item.id)).length;
+            const issuePercent = Math.min(100, Math.round((selectedForGoal / issueTargetCount) * 100));
+
+            return (
+              <View key={goal.key} style={styles.issueProgressRow}>
+                <View style={styles.issueProgressTopRow}>
+                  <Text style={styles.issueProgressTitle}>{goal.label}</Text>
+                  <Text style={styles.issueProgressPercent}>{issuePercent}%</Text>
+                </View>
+                <View style={styles.issueProgressTrack}>
+                  <View style={[styles.issueProgressFill, { width: `${issuePercent}%` }]} />
+                </View>
+                <Text style={styles.issueProgressMeta}>
+                  {selectedForGoal} of {issueTargetCount} starter additions added to overall plan
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </View>
 
@@ -152,6 +258,15 @@ export function BioTab({
       </View>
 
       <View style={styles.panel}>
+        <Text style={styles.sectionTitle}>Backend sync</Text>
+        <Text style={styles.sectionIntro}>Save your structured bio and natural language notes to your HealthWize account.</Text>
+        <Pressable onPress={saveProfile} style={styles.primaryAuthButton}>
+          <Text style={styles.primaryAuthText}>{isSaving ? 'Saving...' : 'Save profile'}</Text>
+        </Pressable>
+        {saveMessage ? <Text style={styles.authInlineMessage}>{saveMessage}</Text> : null}
+      </View>
+
+      <View style={styles.panel}>
         <Text style={styles.sectionTitle}>Active diet stack</Text>
         {selectedItems.length === 0 ? (
           <Text style={styles.muted}>Add foods and vitamins from the goal tabs to build the main plan.</Text>
@@ -169,7 +284,7 @@ export function BioTab({
         <View style={styles.accountControlCopy}>
           <Text style={styles.accountControlTitle}>Account access</Text>
           <Text style={styles.accountControlText}>
-            Login returns you to this profile. Logout keeps your local preview data ready for the next session.
+            Login returns you to this profile. Use save before logout to persist backend profile changes.
           </Text>
         </View>
 

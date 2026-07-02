@@ -4,6 +4,7 @@ import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'reac
 
 import { OnboardingStep } from '../components/OnboardingStep';
 import { defaultFocusKeys, focusOptions } from '../data/healthData';
+import { ALLOW_LOCAL_PREVIEW_AUTH, API_BASE_URL, healthWizeApi } from '../services/api';
 import { styles } from '../styles';
 import type { AuthProvider, AuthUser, HealthGoalKey } from '../types/health';
 
@@ -18,6 +19,7 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
   const [password, setPassword] = useState('');
   const [selectedGoals, setSelectedGoals] = useState<HealthGoalKey[]>(defaultFocusKeys);
   const [authMessage, setAuthMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const toggleGoal = (key: HealthGoalKey) => {
     setSelectedGoals((current) => {
@@ -29,29 +31,58 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
     });
   };
 
-  const submitEmail = () => {
+  const submitEmail = async () => {
     if (!email.trim() || !password.trim() || (mode === 'create' && !name.trim())) {
       setAuthMessage('Add the required account details to continue.');
       return;
     }
 
+    setIsSubmitting(true);
     setAuthMessage('');
-    onAuthenticate({
-      name: mode === 'create' ? name.trim() || 'HealthWize Member' : email.split('@')[0] || 'HealthWize Member',
-      email: email.trim() || 'member@example.com',
-      provider: 'Email',
-      focusKeys: selectedGoals,
-    });
+
+    try {
+      const user =
+        mode === 'create'
+          ? await healthWizeApi.register(name.trim(), email.trim(), password, selectedGoals)
+          : await healthWizeApi.login(email.trim(), password);
+      onAuthenticate(user);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not reach the backend.';
+      if (!ALLOW_LOCAL_PREVIEW_AUTH) {
+        setAuthMessage(`${message} Check that the backend is running at ${API_BASE_URL}.`);
+        return;
+      }
+
+      setAuthMessage(`${message} Using local preview mode because preview auth is enabled.`);
+      onAuthenticate(localPreviewUser('Email'));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const submitSocial = (provider: Exclude<AuthProvider, 'Email'>) => {
+    if (!ALLOW_LOCAL_PREVIEW_AUTH) {
+      setAuthMessage(`${provider} sign-in needs the Supabase mobile auth flow before release.`);
+      return;
+    }
+
     setAuthMessage(`${provider} sign-in is a release integration point. Continuing with a local preview profile.`);
-    onAuthenticate({
-      name: provider === 'Apple' ? 'Apple User' : 'Google User',
-      email: provider === 'Apple' ? 'apple.user@icloud.com' : 'google.user@gmail.com',
+    onAuthenticate(localPreviewUser(provider));
+  };
+
+  const localPreviewUser = (provider: AuthProvider): AuthUser => {
+    if (provider === 'Apple') {
+      return { name: 'Apple User', email: 'apple.user@icloud.com', provider, focusKeys: selectedGoals };
+    }
+    if (provider === 'Google') {
+      return { name: 'Google User', email: 'google.user@gmail.com', provider, focusKeys: selectedGoals };
+    }
+    return {
+      name: mode === 'create' ? name.trim() || 'HealthWize Member' : email.split('@')[0] || 'HealthWize Member',
+      email: email.trim() || 'member@example.com',
       provider,
       focusKeys: selectedGoals,
-    });
+    };
   };
 
   return (
@@ -154,7 +185,9 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
           )}
 
           <Pressable onPress={submitEmail} style={styles.primaryAuthButton}>
-            <Text style={styles.primaryAuthText}>{mode === 'create' ? 'Create account' : 'Login with email'}</Text>
+            <Text style={styles.primaryAuthText}>
+              {isSubmitting ? 'Connecting...' : mode === 'create' ? 'Create account' : 'Login with email'}
+            </Text>
           </Pressable>
           {authMessage ? <Text style={styles.authInlineMessage}>{authMessage}</Text> : null}
 
@@ -176,8 +209,8 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
           </View>
 
           <Text style={styles.authNote}>
-            Release note: this preview stores only local session state. Connect production auth, account deletion, and
-            privacy-policy links before submitting to the App Store.
+            Email accounts connect to the HealthWize backend. Apple and Google sign-in need the Supabase mobile auth
+            flow before public release.
           </Text>
         </View>
 

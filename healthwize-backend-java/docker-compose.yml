@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: healthwize
+      POSTGRES_USER: healthwize
+      POSTGRES_PASSWORD: healthwize_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - healthwize_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthwize -d healthwize"]
+      interval: 5s
+      timeout: 5s
+      retries: 8
+
+volumes:
+  healthwize_postgres:

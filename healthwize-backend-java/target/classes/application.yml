@@ -1,0 +1,34 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: healthwize-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./data/healthwize;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+    driver-class-name: ${DATABASE_DRIVER:org.h2.Driver}
+  flyway:
+    enabled: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+healthwize:
+  jwt:
+    secret: ${JWT_SECRET:change-this-local-dev-secret-change-this-local-dev-secret}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:10080}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://127.0.0.1:18092,http://localhost:18092,http://127.0.0.1:19006,http://localhost:19006,http://127.0.0.1:19100,http://localhost:19100}
+  supabase:
+    enabled: ${SUPABASE_ENABLED:false}
+    url: ${SUPABASE_URL:}
+    anon-key: ${SUPABASE_ANON_KEY:}
+    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+    jwt-secret: ${SUPABASE_JWT_SECRET:}

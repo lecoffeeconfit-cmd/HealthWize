@@ -53,6 +53,20 @@ export type GoalIntent = 'prevent' | 'manage' | 'learn';
 
 export type GoalIntensity = 'light' | 'steady' | 'deep';
 
+export type ResearchSourceKey =
+  | 'pubmed'
+  | 'openalex'
+  | 'semantic-scholar'
+  | 'europe-pmc'
+  | 'medlineplus'
+  | 'cdc'
+  | 'nih'
+  | 'who-nhs'
+  | 'academic-medical-centers'
+  | 'specialty-societies';
+
+export type EvidenceFilterKey = 'guidelines' | 'meta-analyses' | 'clinical-trials' | 'reviews' | 'recent';
+
 export type Goal = {
   key: HealthGoalKey;
   label: string;
@@ -62,14 +76,19 @@ export type Goal = {
   issue?: string;
   intent?: GoalIntent;
   intensity?: GoalIntensity;
+  researchSources?: ResearchSourceKey[];
+  evidenceFilters?: EvidenceFilterKey[];
   isCustom?: boolean;
+  backendTabId?: string;
 };
 
 export type AuthProvider = 'Email' | 'Google' | 'Apple';
 
 export type AuthUser = {
+  id?: string;
   name: string;
   email: string;
   provider: AuthProvider;
   focusKeys: HealthGoalKey[];
+  token?: string;
 };

@@ -1,15 +1,34 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { focusOptions } from '../data/healthData';
+import {
+  defaultEvidenceFilters,
+  defaultResearchSources,
+  evidenceFilterOptions,
+  focusOptions,
+  researchSourceOptions,
+} from '../data/healthData';
 import { styles } from '../styles';
-import type { Goal, GoalIntent, GoalIntensity, HealthGoalKey } from '../types/health';
+import type {
+  EvidenceFilterKey,
+  Goal,
+  GoalIntent,
+  GoalIntensity,
+  HealthGoalKey,
+  ResearchSourceKey,
+} from '../types/health';
 
 type AddTabScreenProps = {
   selectedGoalKeys: HealthGoalKey[];
   customGoals: Goal[];
   toggleGoal: (key: HealthGoalKey) => void;
-  addCustomGoal: (issue: string, intent: GoalIntent, intensity: GoalIntensity) => void;
+  addCustomGoal: (
+    issue: string,
+    intent: GoalIntent,
+    intensity: GoalIntensity,
+    researchSources: ResearchSourceKey[],
+    evidenceFilters: EvidenceFilterKey[],
+  ) => void;
   removeCustomGoal: (key: HealthGoalKey) => void;
 };
 
@@ -23,7 +42,29 @@ export function AddTabScreen({
   const [customIssue, setCustomIssue] = useState('');
   const [customIntent, setCustomIntent] = useState<GoalIntent>('manage');
   const [customIntensity, setCustomIntensity] = useState<GoalIntensity>('steady');
+  const [selectedSources, setSelectedSources] = useState<ResearchSourceKey[]>(defaultResearchSources);
+  const [selectedFilters, setSelectedFilters] = useState<EvidenceFilterKey[]>(defaultEvidenceFilters);
   const [customIssueMessage, setCustomIssueMessage] = useState('');
+
+  const toggleSource = (key: ResearchSourceKey) => {
+    setSelectedSources((current) => {
+      if (current.includes(key)) {
+        return current.length === 1 ? current : current.filter((item) => item !== key);
+      }
+
+      return [...current, key];
+    });
+  };
+
+  const toggleFilter = (key: EvidenceFilterKey) => {
+    setSelectedFilters((current) => {
+      if (current.includes(key)) {
+        return current.length === 1 ? current : current.filter((item) => item !== key);
+      }
+
+      return [...current, key];
+    });
+  };
 
   const submitCustomGoal = () => {
     if (customIssue.trim().length < 2) {
@@ -31,7 +72,7 @@ export function AddTabScreen({
       return;
     }
 
-    addCustomGoal(customIssue, customIntent, customIntensity);
+    addCustomGoal(customIssue, customIntent, customIntensity, selectedSources, selectedFilters);
     setCustomIssue('');
     setCustomIssueMessage('');
   };
@@ -90,13 +131,53 @@ export function AddTabScreen({
             </Pressable>
           ))}
         </View>
+        <Text style={styles.inputGroupLabel}>Scholarly and trusted web sources</Text>
+        <View style={styles.researchSourceGrid}>
+          {researchSourceOptions.map((source) => {
+            const isSelected = selectedSources.includes(source.key);
+
+            return (
+              <Pressable
+                key={source.key}
+                onPress={() => toggleSource(source.key)}
+                style={[styles.researchSourceCard, isSelected && styles.researchSourceCardActive]}
+              >
+                <Text style={[styles.researchSourceGroup, isSelected && styles.researchSourceTitleActive]}>
+                  {source.group}
+                </Text>
+                <Text style={[styles.researchSourceTitle, isSelected && styles.researchSourceTitleActive]}>
+                  {source.label}
+                </Text>
+                <Text style={[styles.researchSourceText, isSelected && styles.researchSourceTextActive]}>
+                  {source.description}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.inputGroupLabel}>Reliability filters</Text>
+        <View style={styles.segmentedRow}>
+          {evidenceFilterOptions.map((filter) => {
+            const isSelected = selectedFilters.includes(filter.key);
+
+            return (
+              <Pressable
+                key={filter.key}
+                onPress={() => toggleFilter(filter.key)}
+                style={[styles.segmentButton, isSelected && styles.segmentButtonActive]}
+              >
+                <Text style={[styles.segmentText, isSelected && styles.segmentTextActive]}>{filter.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
         <Pressable onPress={submitCustomGoal} style={styles.createTabButton}>
           <Text style={styles.createTabButtonText}>Create health tab</Text>
         </Pressable>
         {customIssueMessage ? <Text style={styles.authInlineMessage}>{customIssueMessage}</Text> : null}
         <Text style={styles.customIssueNote}>
-          Custom tabs are educational previews. A production medical lookup needs live trusted sources, dates,
-          citations, contraindication checks, and clinician review.
+          Custom tabs are educational previews. These source choices prepare the app for a backend that searches health
+          journals, trusted medical websites, source metadata, citations, and contraindication checks in one place.
         </Text>
       </View>
 
@@ -142,7 +223,7 @@ export function AddTabScreen({
                     : goal.intent === 'learn'
                       ? 'Learn care options'
                       : 'Manage symptoms'}{' '}
-                  - {goal.intensity}
+                  - {goal.intensity} - {goal.researchSources?.length ?? 0} selected indexes
                 </Text>
               </View>
               <Pressable onPress={() => removeCustomGoal(goal.key)} style={styles.removeTabButton}>

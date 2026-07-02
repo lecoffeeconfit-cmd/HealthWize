@@ -1,0 +1,68 @@
+@baseUrl = http://127.0.0.1:8080/api
+@token = paste-token-here
+
+### Health
+GET {{baseUrl}}/health
+
+### Register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "HealthWize Tester",
+  "email": "tester@example.com",
+  "password": "password123",
+  "focusKeys": ["colon", "heart", "mental-anxiety"]
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "tester@example.com",
+  "password": "password123"
+}
+
+### Current User
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### Save Bio Profile
+PUT {{baseUrl}}/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "age": "34",
+  "sex": "Prefer not to say",
+  "height": "5 ft 10 in",
+  "weight": "170 lb",
+  "bloodType": "",
+  "allergies": "",
+  "medications": "",
+  "familyHistory": "",
+  "diabetes": false,
+  "highBloodPressure": false,
+  "highCholesterol": false,
+  "asthma": false,
+  "kidneyDisease": false,
+  "heartDisease": false,
+  "otherConditions": "",
+  "lifestyleNotes": "",
+  "naturalLanguageNotes": ""
+}
+
+### Research Search
+POST {{baseUrl}}/research/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "issue": "heart health prevention",
+  "intent": "prevent",
+  "intensity": "steady",
+  "sources": ["pubmed", "openalex", "semantic-scholar", "europe-pmc"],
+  "evidenceFilters": ["reviews", "clinical-trials"],
+  "limit": 5
+}
