@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { GlassGradient } from '../components/GlassGradient';
 import {
   defaultEvidenceFilters,
   defaultResearchSources,
@@ -92,7 +93,7 @@ export function AddTabScreen({
           value={customIssue}
           onChangeText={setCustomIssue}
           placeholder="Example: migraines, high blood pressure, PCOS, IBS, knee pain..."
-          placeholderTextColor="#6C756B"
+          placeholderTextColor="#8D879B"
           style={styles.customIssueInput}
         />
         <Text style={styles.inputGroupLabel}>Goal</Text>
@@ -107,6 +108,7 @@ export function AddTabScreen({
               onPress={() => setCustomIntent(item.key as GoalIntent)}
               style={[styles.segmentButton, customIntent === item.key && styles.segmentButtonActive]}
             >
+              {customIntent === item.key ? <GlassGradient variant="active" /> : null}
               <Text style={[styles.segmentText, customIntent === item.key && styles.segmentTextActive]}>
                 {item.label}
               </Text>
@@ -125,6 +127,7 @@ export function AddTabScreen({
               onPress={() => setCustomIntensity(item.key as GoalIntensity)}
               style={[styles.segmentButton, customIntensity === item.key && styles.segmentButtonActive]}
             >
+              {customIntensity === item.key ? <GlassGradient variant="active" /> : null}
               <Text style={[styles.segmentText, customIntensity === item.key && styles.segmentTextActive]}>
                 {item.label}
               </Text>
@@ -142,6 +145,7 @@ export function AddTabScreen({
                 onPress={() => toggleSource(source.key)}
                 style={[styles.researchSourceCard, isSelected && styles.researchSourceCardActive]}
               >
+                {isSelected ? <GlassGradient variant="soft" /> : null}
                 <Text style={[styles.researchSourceGroup, isSelected && styles.researchSourceTitleActive]}>
                   {source.group}
                 </Text>
@@ -166,12 +170,14 @@ export function AddTabScreen({
                 onPress={() => toggleFilter(filter.key)}
                 style={[styles.segmentButton, isSelected && styles.segmentButtonActive]}
               >
+                {isSelected ? <GlassGradient variant="soft" /> : null}
                 <Text style={[styles.segmentText, isSelected && styles.segmentTextActive]}>{filter.label}</Text>
               </Pressable>
             );
           })}
         </View>
         <Pressable onPress={submitCustomGoal} style={styles.createTabButton}>
+          <GlassGradient variant="primary" />
           <Text style={styles.createTabButtonText}>Create health tab</Text>
         </Pressable>
         {customIssueMessage ? <Text style={styles.authInlineMessage}>{customIssueMessage}</Text> : null}
@@ -194,6 +200,7 @@ export function AddTabScreen({
                 onPress={() => toggleGoal(goal.key)}
                 style={[styles.focusOption, isSelected && styles.focusOptionActive]}
               >
+                {isSelected ? <GlassGradient variant="soft" /> : null}
                 <Text style={[styles.focusOptionGroup, isSelected && styles.focusOptionGroupActive]}>
                   {goal.group}
                 </Text>

@@ -735,6 +735,7 @@ export const createCustomGoal = (
 
 export const goalTabs: { key: GoalKey; label: string }[] = [
   { key: 'bio', label: 'Bio' },
+  { key: 'daily', label: 'Daily' },
   { key: 'add', label: 'Add Tab' },
   { key: 'colon', label: 'Colon Health' },
   { key: 'heart', label: 'Heart' },

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Disclaimer } from '../components/Disclaimer';
+import { GlassGradient } from '../components/GlassGradient';
 import { Metric } from '../components/Metric';
 import { styles } from '../styles';
 import type { AuthUser, BioProfile, Goal, HealthGoalKey, Recommendation } from '../types/health';
@@ -102,7 +103,7 @@ export function BioTab({
         value={String(profile[key] ?? '')}
         onChangeText={(value) => updateProfile(key, value)}
         placeholder={placeholder}
-        placeholderTextColor="#6C756B"
+        placeholderTextColor="#8D879B"
         style={[styles.profileInput, multiline && styles.profileInputMultiline]}
       />
     </View>
@@ -227,6 +228,7 @@ export function BioTab({
                 onPress={() => updateProfile(condition.key, !isSelected)}
                 style={[styles.conditionChip, isSelected && styles.conditionChipActive]}
               >
+                {isSelected ? <GlassGradient variant="active" /> : null}
                 <Text style={[styles.conditionChipText, isSelected && styles.conditionChipTextActive]}>
                   {condition.label}
                 </Text>
@@ -245,7 +247,7 @@ export function BioTab({
           value={bio}
           onChangeText={setBio}
           placeholder="Age, sex, height, weight, health conditions, medicines, allergies, family history, labs, diet, sleep, exercise, goals..."
-          placeholderTextColor="#6C756B"
+          placeholderTextColor="#8D879B"
           style={styles.bioInput}
         />
         {renderField('lifestyleNotes', 'Lifestyle and goals', 'Diet, sleep, exercise, stress, work schedule, goals...', true)}
@@ -261,6 +263,7 @@ export function BioTab({
         <Text style={styles.sectionTitle}>Backend sync</Text>
         <Text style={styles.sectionIntro}>Save your structured bio and natural language notes to your HealthWize account.</Text>
         <Pressable onPress={saveProfile} style={styles.primaryAuthButton}>
+          <GlassGradient variant="primary" />
           <Text style={styles.primaryAuthText}>{isSaving ? 'Saving...' : 'Save profile'}</Text>
         </Pressable>
         {saveMessage ? <Text style={styles.authInlineMessage}>{saveMessage}</Text> : null}
@@ -289,6 +292,7 @@ export function BioTab({
         </View>
 
         <Pressable onPress={onLogout} style={styles.bottomLogoutButton}>
+          <GlassGradient variant="primary" />
           <Text style={styles.bottomLogoutText}>Logout</Text>
         </Pressable>
 
@@ -300,6 +304,7 @@ export function BioTab({
               onPress={() => setLegalPanel((current) => (current === 'privacy' ? null : 'privacy'))}
               style={[styles.legalButton, legalPanel === 'privacy' && styles.legalButtonActive]}
             >
+              <GlassGradient variant={legalPanel === 'privacy' ? 'active' : 'soft'} />
               <Text style={[styles.legalButtonText, legalPanel === 'privacy' && styles.legalButtonTextActive]}>
                 Privacy Policy
               </Text>
@@ -308,6 +313,7 @@ export function BioTab({
               onPress={() => setLegalPanel((current) => (current === 'terms' ? null : 'terms'))}
               style={[styles.legalButton, legalPanel === 'terms' && styles.legalButtonActive]}
             >
+              <GlassGradient variant={legalPanel === 'terms' ? 'active' : 'soft'} />
               <Text style={[styles.legalButtonText, legalPanel === 'terms' && styles.legalButtonTextActive]}>
                 Terms
               </Text>
@@ -342,6 +348,7 @@ export function BioTab({
           }}
           style={styles.advancedSettingsButton}
         >
+          <GlassGradient variant="soft" />
           <Text style={styles.advancedSettingsText}>
             {showAdvancedAccount ? 'Hide advanced account settings' : 'Advanced account settings'}
           </Text>
@@ -358,6 +365,7 @@ export function BioTab({
                     <Text style={styles.cancelDeleteText}>Keep user</Text>
                   </Pressable>
                   <Pressable onPress={confirmDelete} style={styles.confirmDeleteButton}>
+                    <GlassGradient variant="danger" />
                     <Text style={styles.confirmDeleteButtonText}>Delete user</Text>
                   </Pressable>
                 </View>

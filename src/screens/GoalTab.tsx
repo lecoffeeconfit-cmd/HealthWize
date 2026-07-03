@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Disclaimer } from '../components/Disclaimer';
+import { GlassGradient } from '../components/GlassGradient';
 import { RecommendationCard } from '../components/RecommendationCard';
 import type { ResearchSearchResponse } from '../services/api';
 import { styles } from '../styles';
@@ -93,6 +94,7 @@ export function GoalTab({
           <Text style={styles.muted}>Live sources retrieved: {researchResult?.sourceCount ?? 0}</Text>
           <Text style={styles.muted}>Filters: {goal.evidenceFilters?.join(', ') || 'No filters selected'}</Text>
           <Pressable onPress={retryResearch} style={styles.createTabButton}>
+            <GlassGradient variant="primary" />
             <Text style={styles.createTabButtonText}>{isResearchLoading ? 'Searching...' : 'Refresh live research'}</Text>
           </Pressable>
           {researchMessage ? <Text style={styles.authInlineMessage}>{researchMessage}</Text> : null}

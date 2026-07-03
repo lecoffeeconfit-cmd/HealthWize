@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { GlassGradient } from './GlassGradient';
 import { styles } from '../styles';
 
 type ErrorBoundaryProps = {
@@ -39,6 +40,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               Your profile data is still local to this session. Try again, and if this repeats, restart the app.
             </Text>
             <Pressable onPress={this.reset} style={styles.errorButton}>
+              <GlassGradient variant="primary" />
               <Text style={styles.errorButtonText}>Try again</Text>
             </Pressable>
           </View>

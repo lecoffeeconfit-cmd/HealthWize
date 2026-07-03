@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SafeAreaView, View } from 'react-native';
 
 import { AppHeader } from './src/components/AppHeader';
@@ -9,13 +9,23 @@ import { createCustomGoal, defaultBio, defaultBioProfile, defaultFocusKeys, goal
 import { AuthScreen } from './src/screens/AuthScreen';
 import { AddTabScreen } from './src/screens/AddTabScreen';
 import { BioTab } from './src/screens/BioTab';
+import { DailyChecklistScreen } from './src/screens/DailyChecklistScreen';
 import { GoalTab } from './src/screens/GoalTab';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { TotalTab } from './src/screens/TotalTab';
 import { healthWizeApi, type ProfileResponse, type ResearchSearchResponse, type TabResponse } from './src/services/api';
 import { styles } from './src/styles';
+import {
+  calculateCompletion,
+  createEmptyStreak,
+  generateDailyHealthItems,
+  getLocalDateKey,
+  mergeChecklistCompletion,
+  updateStreakForCheckin,
+} from './src/utils/dailyHealth';
 import type {
   AuthUser,
+  DailyHealthItem,
   EvidenceFilterKey,
   Goal,
   GoalIntent,
@@ -23,6 +33,7 @@ import type {
   GoalIntensity,
   HealthGoalKey,
   ResearchSourceKey,
+  UserHealthStreak,
 } from './src/types/health';
 
 export default function App() {
@@ -44,6 +55,9 @@ function HealthWizeApp() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [researchResultsByGoal, setResearchResultsByGoal] = useState<Record<string, ResearchSearchResponse>>({});
   const [researchLoadingByGoal, setResearchLoadingByGoal] = useState<Record<string, boolean>>({});
+  const [dailyItemsByDate, setDailyItemsByDate] = useState<Record<string, DailyHealthItem[]>>({});
+  const [healthStreak, setHealthStreak] = useState<UserHealthStreak | null>(null);
+  const todayKey = getLocalDateKey();
 
   const allGoals = useMemo(() => [...goals, ...customGoals], [customGoals]);
 
@@ -51,6 +65,7 @@ function HealthWizeApp() {
     () => [
       goalTabs[0],
       goalTabs[1],
+      goalTabs[2],
       ...goalTabs.filter((tab) => selectedGoalKeys.includes(tab.key as HealthGoalKey)),
       ...customGoals.map((goal) => ({ key: goal.key, label: goal.label })),
       goalTabs[goalTabs.length - 1],
@@ -68,10 +83,53 @@ function HealthWizeApp() {
     [allGoals, selectedGoalKeys],
   );
 
+  const savedArticleReferences = useMemo(
+    () =>
+      Object.values(researchResultsByGoal)
+        .flatMap((result) =>
+          result.results.map((article) => ({
+            id: article.id,
+            title: article.title,
+            summary: article.summary,
+            sourceName: article.sourceName,
+            url: article.url,
+          })),
+        )
+        .slice(0, 8),
+    [researchResultsByGoal],
+  );
+
+  const currentUserId = currentUser?.id ?? currentUser?.email ?? 'local-preview-user';
+
+  useEffect(() => {
+    if (!currentUser) {
+      return;
+    }
+
+    setHealthStreak((current) => current ?? createEmptyStreak(currentUserId));
+    setDailyItemsByDate((current) => {
+      const generated = generateDailyHealthItems({
+        userId: currentUserId,
+        date: todayKey,
+        profile,
+        bio,
+        goals: activeGoals,
+        selectedItems,
+        savedArticles: savedArticleReferences,
+      });
+
+      return {
+        ...current,
+        [todayKey]: mergeChecklistCompletion(current[todayKey] ?? [], generated),
+      };
+    });
+  }, [activeGoals, bio, currentUser, currentUserId, profile, savedArticleReferences, selectedItems, todayKey]);
+
   const authenticate = (user: AuthUser) => {
     const focusKeys = user.focusKeys.length > 0 ? user.focusKeys : defaultFocusKeys;
     setSelectedGoalKeys(focusKeys);
     setCurrentUser({ ...user, focusKeys });
+    setHealthStreak(createEmptyStreak(user.id ?? user.email));
     setActiveTab('bio');
     if (user.token) {
       void loadBackendState(user.token);
@@ -211,8 +269,49 @@ function HealthWizeApp() {
     );
   };
 
+  const regenerateDailyChecklist = () => {
+    if (!currentUser) {
+      return;
+    }
+
+    setDailyItemsByDate((current) => ({
+      ...current,
+      [todayKey]: generateDailyHealthItems({
+        userId: currentUserId,
+        date: todayKey,
+        profile,
+        bio,
+        goals: activeGoals,
+        selectedItems,
+        savedArticles: savedArticleReferences,
+      }),
+    }));
+  };
+
+  const toggleDailyItem = (id: string) => {
+    setDailyItemsByDate((current) => {
+      const updatedItems = (current[todayKey] ?? []).map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              completed_amount: item.is_completed ? 0 : item.target_amount,
+              is_completed: !item.is_completed,
+              updated_at: new Date().toISOString(),
+            }
+          : item,
+      );
+      const checkin = calculateCompletion(updatedItems);
+      setHealthStreak((currentStreak) =>
+        updateStreakForCheckin(currentStreak ?? createEmptyStreak(currentUserId), checkin),
+      );
+      return { ...current, [todayKey]: updatedItems };
+    });
+  };
+
   const logout = () => {
     setCurrentUser(null);
+    setDailyItemsByDate({});
+    setHealthStreak(null);
     setActiveTab('bio');
   };
 
@@ -227,6 +326,8 @@ function HealthWizeApp() {
     setSelectedIds([]);
     setSelectedGoalKeys(defaultFocusKeys);
     setCustomGoals([]);
+    setDailyItemsByDate({});
+    setHealthStreak(null);
     setActiveTab('bio');
   };
 
@@ -242,10 +343,9 @@ function HealthWizeApp() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <View style={styles.appShell}>
         <AppHeader user={currentUser} onOpenAccount={() => setActiveTab('bio')} />
-        <TabBar activeTab={activeTab} onChangeTab={setActiveTab} tabs={visibleTabs} />
 
         {activeTab === 'bio' ? (
           <BioTab
@@ -262,6 +362,13 @@ function HealthWizeApp() {
             onSaveProfile={saveProfile}
             onLogout={logout}
             onDeleteUser={deleteUser}
+          />
+        ) : activeTab === 'daily' ? (
+          <DailyChecklistScreen
+            items={dailyItemsByDate[todayKey] ?? []}
+            streak={healthStreak ?? createEmptyStreak(currentUserId)}
+            onToggleItem={toggleDailyItem}
+            onRegenerate={regenerateDailyChecklist}
           />
         ) : activeTab === 'add' ? (
           <AddTabScreen
@@ -289,6 +396,8 @@ function HealthWizeApp() {
             onRunResearch={activeGoal.isCustom ? () => runResearch(activeGoal) : undefined}
           />
         ) : null}
+
+        <TabBar activeTab={activeTab} onChangeTab={setActiveTab} tabs={visibleTabs} />
       </View>
     </SafeAreaView>
   );

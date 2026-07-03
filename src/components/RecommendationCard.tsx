@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { styles } from '../styles';
 import type { Recommendation } from '../types/health';
+import { GlassGradient } from './GlassGradient';
 import { InfoList } from './InfoList';
 
 type RecommendationCardProps = {
@@ -52,6 +53,7 @@ export function RecommendationCard({ item, rank, isSelected, onToggle, goalLabel
       </View>
 
       <Pressable onPress={onToggle} style={[styles.addButton, isSelected && styles.addedButton]}>
+        <GlassGradient variant={isSelected ? 'active' : 'primary'} />
         <Text style={[styles.addButtonText, isSelected && styles.addedButtonText]}>
           {isSelected ? 'Added to bio diet' : 'Add to main bio'}
         </Text>

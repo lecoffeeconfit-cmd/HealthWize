@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { OnboardingStep } from '../components/OnboardingStep';
+import { GlassGradient } from '../components/GlassGradient';
 import { defaultFocusKeys, focusOptions } from '../data/healthData';
 import { ALLOW_LOCAL_PREVIEW_AUTH, API_BASE_URL, healthWizeApi } from '../services/api';
 import { styles } from '../styles';
@@ -13,7 +13,7 @@ type AuthScreenProps = {
 };
 
 export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'create'>('create');
+  const [mode, setMode] = useState<'login' | 'create'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -89,31 +89,16 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
     <SafeAreaView style={styles.authSafeArea}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.authScroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.authHero}>
-          <View style={styles.authHeroTopRow}>
-            <Text style={styles.authKicker}>HealthWize AI</Text>
-            <Text style={styles.authHeroPill}>Evidence-first</Text>
-          </View>
-          <View>
-            <Text style={styles.authTitle}>Build a prevention plan around your real health profile.</Text>
-            <Text style={styles.authSubtitle}>
-              Save goals, compare wellness signals, and keep a personal food-first plan in one place.
-            </Text>
-          </View>
-          <View style={styles.authHeroStats}>
-            <View style={styles.authHeroStat}>
-              <Text style={styles.authHeroStatValue}>3</Text>
-              <Text style={styles.authHeroStatLabel}>focus areas</Text>
-            </View>
-            <View style={styles.authHeroStat}>
-              <Text style={styles.authHeroStatValue}>10+</Text>
-              <Text style={styles.authHeroStatLabel}>diet ideas</Text>
-            </View>
-            <View style={styles.authHeroStat}>
-              <Text style={styles.authHeroStatValue}>1</Text>
-              <Text style={styles.authHeroStatLabel}>saved plan</Text>
+        <View style={styles.authWelcomePanel}>
+          <View style={styles.authWelcomeTopRow}>
+            <View style={styles.authWelcomeCopy}>
+              <Text style={styles.authKicker}>HealthWize</Text>
+              <Text style={styles.authWelcomeTitle}>Welcome back</Text>
             </View>
           </View>
+          <Text style={styles.authWelcomeSubtitle}>
+            Sign in to continue your daily health plan, checklist streak, and saved research notes.
+          </Text>
         </View>
 
         <View style={styles.authCard}>
@@ -122,25 +107,32 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
               onPress={() => setMode('create')}
               style={[styles.authToggleButton, mode === 'create' && styles.authToggleActive]}
             >
+              {mode === 'create' ? <GlassGradient variant="active" /> : null}
               <Text style={[styles.authToggleText, mode === 'create' && styles.authToggleTextActive]}>
-                Create user
+                Create account
               </Text>
             </Pressable>
             <Pressable
               onPress={() => setMode('login')}
               style={[styles.authToggleButton, mode === 'login' && styles.authToggleActive]}
             >
+              {mode === 'login' ? <GlassGradient variant="active" /> : null}
               <Text style={[styles.authToggleText, mode === 'login' && styles.authToggleTextActive]}>Login</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.authSectionTitle}>{mode === 'create' ? 'Start your profile' : 'Welcome back'}</Text>
+          <Text style={styles.authSectionTitle}>{mode === 'create' ? 'Create your account' : 'Sign in'}</Text>
+          <Text style={styles.authSectionSubtitle}>
+            {mode === 'create'
+              ? 'Set up your profile, then choose the health areas you want to work on first.'
+              : 'Use your HealthWize account to load your profile, tabs, and daily checklist.'}
+          </Text>
           {mode === 'create' && (
             <TextInput
               value={name}
               onChangeText={setName}
               placeholder="Full name"
-              placeholderTextColor="#6C756B"
+              placeholderTextColor="#8D879B"
               style={styles.authInput}
             />
           )}
@@ -150,14 +142,14 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="Email address"
-            placeholderTextColor="#6C756B"
+            placeholderTextColor="#8D879B"
             style={styles.authInput}
           />
           <TextInput
             value={password}
             onChangeText={setPassword}
             placeholder="Password"
-            placeholderTextColor="#6C756B"
+            placeholderTextColor="#8D879B"
             secureTextEntry
             style={styles.authInput}
           />
@@ -176,6 +168,7 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
                       onPress={() => toggleGoal(goal.key)}
                       style={[styles.goalChip, isSelected && styles.goalChipActive]}
                     >
+                      {isSelected ? <GlassGradient variant="active" /> : null}
                       <Text style={[styles.goalChipText, isSelected && styles.goalChipTextActive]}>{goal.label}</Text>
                     </Pressable>
                   );
@@ -185,39 +178,29 @@ export function AuthScreen({ onAuthenticate }: AuthScreenProps) {
           )}
 
           <Pressable onPress={submitEmail} style={styles.primaryAuthButton}>
+            <GlassGradient variant="primary" />
             <Text style={styles.primaryAuthText}>
               {isSubmitting ? 'Connecting...' : mode === 'create' ? 'Create account' : 'Login with email'}
             </Text>
           </Pressable>
           {authMessage ? <Text style={styles.authInlineMessage}>{authMessage}</Text> : null}
 
-          <View style={styles.authDivider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or continue with</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
           <View style={styles.socialRow}>
             <Pressable onPress={() => submitSocial('Apple')} style={styles.socialButton}>
+              <GlassGradient variant="soft" />
               <Text style={styles.socialIcon}>A</Text>
               <Text style={styles.socialText}>Apple</Text>
             </Pressable>
             <Pressable onPress={() => submitSocial('Google')} style={styles.socialButton}>
+              <GlassGradient variant="soft" />
               <Text style={styles.socialIcon}>G</Text>
               <Text style={styles.socialText}>Google</Text>
             </Pressable>
           </View>
 
           <Text style={styles.authNote}>
-            Email accounts connect to the HealthWize backend. Apple and Google sign-in need the Supabase mobile auth
-            flow before public release.
+            Email connects to the HealthWize backend. Apple and Google are preview shortcuts until the mobile auth flow is connected.
           </Text>
-        </View>
-
-        <View style={styles.onboardingGrid}>
-          <OnboardingStep number="1" title="Create bio" body="Add health details, allergies, medications, labs, and goals." />
-          <OnboardingStep number="2" title="Pick targets" body="Open wellness tabs for colon, heart, mood, and more." />
-          <OnboardingStep number="3" title="Save plan" body="Add foods and vitamins into one personal diet stack." />
         </View>
       </ScrollView>
     </SafeAreaView>
